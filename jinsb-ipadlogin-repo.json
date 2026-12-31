@@ -1,0 +1,35 @@
+{
+ "name": "马克的 jinsb 源",
+ "description": "微信 iPad 模式登录测试插件",
+ "packages": [
+  {
+   "id": "cn.yy.ipadlogin",
+   "name": "微信 iPad 模式登录",
+   "version": "1.0",
+   "author": "YY",
+   "description": "把设备伪装成 iPad，让微信走 iPad 扫码登录通道，可与手机端同时在线。需在未登录状态注入。",
+   "section": "Apps",
+   "app": "com.tencent.xin",
+   "prefs": [
+    {
+     "key": "enabled",
+     "title": "iPad 模式",
+     "kind": "switch",
+     "default": true
+    },
+    {
+     "key": "model",
+     "title": "伪装机型",
+     "kind": "text",
+     "default": "iPad"
+    },
+    {
+     "key": "note",
+     "kind": "note",
+     "title": "用法：先退出微信登录，在 jinsb「应用」里选「微信」注入，再打开微信应出现扫码登录，用另一台已登录微信扫码。已登录状态注入不会切换。设备伪装有封号风险。没变扫码界面把 [JS cn.yy.ipadlogin] 日志发给作者。"
+    }
+   ],
+   "script": "// 微信 iPad 模式登录 for jinsb —— YY\n// 把微信进程里的设备身份伪装成 iPad，让微信走 iPad 登录通道（扫码登录，可与手机端同时在线）。\n// 伪装点：UIDevice.userInterfaceIdiom=pad、model/localizedModel=iPad、\n// UITraitCollection.userInterfaceIdiom=pad、横向 size class=regular。\n// 微信内部若另有设备判定（机型字符串、屏幕尺寸、登录协议字段），可能仍被识别为手机，\n// 日志里会打印伪装前后的值，登录界面没变成扫码就把日志发给作者再补钩子。\n//\n// 用法：先退出微信登录（或用没登录的微信），在 jinsb「应用」里选「微信」注入，\n// 再打开微信，应出现 iPad 版扫码登录界面，用另一台已登录微信扫码确认。\n// 风险：设备伪装违反微信协议，有限制登录/封号风险；已登录状态下注入不会切换通道。\n\nconst state = { enabled: true, model: \"iPad\" };\nfunction flag(key, def) {\n  const v = pref(key);\n  if (v === undefined || v === null) return !!def;\n  return !(v === 0 || v === false || v === \"0\" || v === \"false\");\n}\nfunction readCfg() {\n  state.enabled = flag(\"enabled\", true);\n  const m = pref(\"model\");\n  state.model = (m === undefined || m === null || String(m) === \"\") ? \"iPad\" : String(m);\n}\nfunction str(v) { if (v === undefined || v === null) return \"\"; try { return String(v); } catch (e) { return \"\"; } }\nfunction safe(fn, def) { try { const v = fn(); return (v === undefined || v === null) ? def : v; } catch (e) { return def; } }\n\nfunction install() {\n  readCfg();\n  const dev = cls(\"UIDevice\") ? safe(() => cls(\"UIDevice\").currentDevice(), null) : null;\n  if (dev) {\n    log(\"iPad模式：伪装前 idiom=\" + str(safe(() => dev.userInterfaceIdiom(), \"?\")) +\n        \" model=\" + str(safe(() => dev.model(), \"?\")) +\n        \" name=\" + str(safe(() => dev.name(), \"?\")));\n  }\n  let n = 0;\n  // UIUserInterfaceIdiomPad = 1\n  try { n += hook(\"UIDevice\", \"userInterfaceIdiom\", (self, orig) => state.enabled ? 1 : orig()) ? 1 : 0; } catch (e) { log(\"钩子 UIDevice.userInterfaceIdiom 失败 \" + e); }\n  try { n += hook(\"UIDevice\", \"model\", (self, orig) => state.enabled ? state.model : orig()) ? 1 : 0; } catch (e) {}\n  try { n += hook(\"UIDevice\", \"localizedModel\", (self, orig) => state.enabled ? state.model : orig()) ? 1 : 0; } catch (e) {}\n  try { n += hook(\"UITraitCollection\", \"userInterfaceIdiom\", (self, orig) => state.enabled ? 1 : orig()) ? 1 : 0; } catch (e) {}\n  // UIUserInterfaceSizeClassRegular = 2\n  try { n += hook(\"UITraitCollection\", \"horizontalSizeClass\", (self, orig) => state.enabled ? 2 : orig()) ? 1 : 0; } catch (e) {}\n  // 屏幕尺寸伪装成 iPad 常见逻辑分辨率（点）：bounds 宽高\n  try {\n    n += hook(\"UIScreen\", \"bounds\", (self, orig) => {\n      const b = orig();\n      if (!state.enabled || !Array.isArray(b)) return b;\n      const portrait = b[3] >= b[2];\n      return portrait ? [0, 0, 834, 1194] : [0, 0, 1194, 834];\n    }) ? 1 : 0;\n  } catch (e) {}\n  log(\"iPad模式登录启动：开关=\" + state.enabled + \" 机型=\" + state.model + \" 钩子数=\" + n +\n      \"。请在未登录状态打开微信看是否出现扫码登录界面。\");\n}\nonPrefs(() => { readCfg(); log(\"iPad模式：设置变化 开关=\" + state.enabled + \" 机型=\" + state.model); });\ninstall();\n"
+  }
+ ]
+}
