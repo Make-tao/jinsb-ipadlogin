@@ -1,0 +1,24 @@
+{
+ "id": "cn.mk.wx.antirevoke-voiceforward",
+ "name": "微信防撤回+语音转发",
+ "version": "1.1",
+ "author": "YY / uu",
+ "description": "防撤回保留原消息+日志提示；语音消息可转发。照黄白拆解钩 CMessageMgr onRevokeMsg 与 canBeForward。",
+ "section": "Apps",
+ "app": "com.tencent.xin",
+ "prefs": [
+  {
+   "key": "antirevoke",
+   "type": "switch",
+   "title": "防撤回",
+   "default": true
+  },
+  {
+   "key": "voiceforward",
+   "type": "switch",
+   "title": "语音转发",
+   "default": true
+  }
+ ],
+ "script": "\nfunction flag(k,def){const v=pref(k);if(v===undefined||v===null)return !!def;return !(v===0||v===false||v===\"0\"||v===\"false\");}\nlet hits=[];\nfunction H(c,s,f){try{if(hook(c,s,f)){hits.push(c+\".\"+s);}}catch(e){}}\nfunction A(c,s,v){try{if(always(c,s,v)){hits.push(c+\".\"+s+\"=\"+v);}}catch(e){}}\nfunction safe(fn){try{return fn();}catch(e){return null;}}\nconst cands=[\"CMessageMgr\",\"MessageService\",\"MMMessageMgr\",\"CMessageWrap\",\"MMMessageWrap\",\"MessageWrap\",\"BaseMsgContentViewController\",\"WCMessageMgr\",\"MMMsgMgr\"];\nfor(const c of cands){\n const k=safe(()=>cls(c));\n log(\"探针类 \"+c+\": \"+(k?\"存在\":\"无\"));\n if(k) log(c+\" 方法: \"+String(safe(()=>k._shortMethodDescription())||\"\").slice(0,800));\n}\nfor(const c of [\"CMessageMgr\",\"MessageService\",\"MMMessageMgr\",\"WCMessageMgr\"]){\n H(c,\"onRevokeMsg:\",(s,o,a)=>{if(flag(\"antirevoke\",true)){log(\"防撤回拦下一次\");return;}return o(a);});\n H(c,\"DelMsg:MsgWrap:\",(s,o,a,b)=>{log(\"DelMsg调用\");return o(a,b);});\n}\nfor(const c of [\"CMessageWrap\",\"MMMessageWrap\",\"MessageWrap\"]){\n A(c,\"canBeForward\",1); A(c,\"canBeForwardWithMsg\",1);\n H(c,\"m_uiVoiceForwardFlag\",(s,o)=>1);\n H(c,\"enableVoiceForward\",(s,o)=>1);\n}\nlog(\"防撤回+语音转发1.1 命中 \"+hits.length+\": \"+hits.join(\", \"));\n"
+}
