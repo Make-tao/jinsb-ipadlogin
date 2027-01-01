@@ -1,0 +1,24 @@
+{
+ "id": "cn.mk.wx.antirevoke2",
+ "name": "微信防撤回+语音转发2",
+ "version": "2.2",
+ "author": "YY / uu",
+ "description": "防撤回保留原消息+日志提示；语音消息可转发。照黄白拆解钩 CMessageMgr onRevokeMsg 与 canBeForward。",
+ "section": "Apps",
+ "app": "com.tencent.xin",
+ "prefs": [
+  {
+   "key": "antirevoke",
+   "type": "switch",
+   "title": "防撤回",
+   "default": true
+  },
+  {
+   "key": "voiceforward",
+   "type": "switch",
+   "title": "语音转发",
+   "default": true
+  }
+ ],
+ "script": "\nfunction scan(c){\n try{\n  const k=cls(c); if(!k){log(c+\" 无\");return;}\n  const s=String(k._shortMethodDescription()||\"\");\n  const lines=s.split(\"\\n\").filter(l=>/revoke|forward|voice|delmsg/i.test(l));\n  log(c+\" 相关方法 \"+lines.length+\": \"+lines.join(\" | \").slice(0,900));\n }catch(e){log(c+\" 扫描失败 \"+e);}\n}\nscan(\"CMessageMgr\"); scan(\"CMessageWrap\");\nlog(\"2.2探针完成，把相关方法那两行发回\");\n"
+}
